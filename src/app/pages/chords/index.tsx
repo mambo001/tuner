@@ -1,8 +1,5 @@
 import { useState } from "react";
-import Button from "@mui/material/Button";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 
 import { runningAudio } from "../../../audio/context.ts";
 import { strum } from "../../../audio/tone.ts";
@@ -10,9 +7,12 @@ import { CHORD_TYPES, ROOTS, chord, type ChordInstrument, type Root } from "../.
 import { midiToHz } from "../../../lib/notes.ts";
 import { useSettings } from "../../settings-context";
 import { Page } from "../../shell/page";
+import { rem, useTokens } from "../../theme";
+import { ActionButton, Card, Choices } from "../../ui";
 import { ChordDiagram } from "./diagram";
 
 export function Chords() {
+  const t = useTokens();
   const { settings, update } = useSettings();
   const [root, setRoot] = useState<Root>("C");
   const [type, setType] = useState("major");
@@ -27,58 +27,50 @@ export function Chords() {
 
   return (
     <Page title="Chords">
-      <ToggleButtonGroup
-        exclusive
-        fullWidth
-        size="small"
-        aria-label="Instrument"
+      <Choices<ChordInstrument>
+        label="Instrument"
         value={settings.chordInstrument}
-        onChange={(_, value: ChordInstrument | null) => value && update({ chordInstrument: value })}
-      >
-        <ToggleButton value="guitar">Guitar</ToggleButton>
-        <ToggleButton value="ukulele">Ukulele</ToggleButton>
-      </ToggleButtonGroup>
+        choices={[
+          { value: "guitar", label: "Guitar" },
+          { value: "ukulele", label: "Ukulele" },
+        ]}
+        onChange={(chordInstrument) => update({ chordInstrument })}
+      />
 
-      <ToggleButtonGroup
-        exclusive
-        aria-label="Root"
+      <Choices<Root>
+        label="Root"
+        columns={6}
         value={root}
-        onChange={(_, value: Root | null) => value && setRoot(value)}
-        sx={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)" }}
-      >
-        {ROOTS.map((choice) => (
-          <ToggleButton key={choice} value={choice} sx={{ textTransform: "none", minHeight: 44 }}>
-            {choice}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+        choices={ROOTS.map((choice) => ({ value: choice, label: choice }))}
+        onChange={setRoot}
+      />
 
-      <ToggleButtonGroup
-        exclusive
-        fullWidth
-        aria-label="Chord type"
+      <Choices
+        label="Chord type"
         value={type}
-        onChange={(_, value: string | null) => value && setType(value)}
-      >
-        {CHORD_TYPES.map((choice) => (
-          <ToggleButton key={choice.id} value={choice.id} aria-label={choice.name} sx={{ textTransform: "none", minHeight: 44 }}>
-            {choice.suffix || "maj"}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+        choices={CHORD_TYPES.map((choice) => ({
+          value: choice.id,
+          label: choice.suffix || "maj",
+          spoken: choice.name,
+        }))}
+        onChange={setType}
+      />
 
-      <Typography component="h2" variant="h4" sx={{ textAlign: "center" }}>
-        {shown.name}
-        <Typography component="span" color="text.secondary" sx={{ display: "block" }}>
-          {root} {typeName.toLowerCase()}
-        </Typography>
-      </Typography>
+      <Card sx={{ flex: 1, padding: "20px", alignItems: "center", justifyContent: "center", gap: "12px" }}>
+        <Box component="h2" sx={{ margin: 0, textAlign: "center" }}>
+          <Box component="span" sx={{ display: "block", fontSize: rem(40), fontWeight: 700, lineHeight: rem(44) }}>
+            {shown.name}
+          </Box>
+          <Box component="span" sx={{ display: "block", fontSize: rem(13), fontWeight: 400, lineHeight: rem(18), color: t.ink2 }}>
+            {root} {typeName.toLowerCase()}
+          </Box>
+        </Box>
+        <ChordDiagram chord={shown} />
+      </Card>
 
-      <ChordDiagram chord={shown} />
-
-      <Button variant="contained" size="large" onClick={() => void play()} sx={{ marginTop: "auto" }}>
+      <ActionButton variant="filled" icon="speaker" onClick={() => void play()}>
         Play chord
-      </Button>
+      </ActionButton>
     </Page>
   );
 }

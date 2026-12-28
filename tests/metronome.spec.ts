@@ -71,7 +71,7 @@ test("the tempo can be nudged, tapped in, and is remembered", async ({ page }) =
     await tap.click();
     await page.waitForTimeout(500);
   }
-  const tapped = Number(await page.locator("main p").first().innerText());
+  const tapped = Number(await page.getByRole("status", { name: "Tempo" }).innerText());
   expect(tapped).toBeGreaterThanOrEqual(110);
   expect(tapped).toBeLessThanOrEqual(124);
 

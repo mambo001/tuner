@@ -33,7 +33,10 @@ test("with the buzz switched off the phone stays still", async ({ page }) => {
   await recordBuzzes(page);
   await page.goto("./");
   await openTab(page, "Settings");
-  await page.getByRole("switch", { name: "Buzz when a string is in tune" }).uncheck();
+  const buzz = page.getByRole("switch", { name: "Buzz when a string is in tune" });
+  await expect(buzz).toHaveAttribute("aria-checked", "true");
+  await buzz.click();
+  await expect(buzz).toHaveAttribute("aria-checked", "false");
 
   await openTab(page, "Tuner");
   await expect(string(page, "String 5, A, in tune")).toBeVisible();

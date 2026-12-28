@@ -1,14 +1,19 @@
 import Box from "@mui/material/Box";
 import { NavLink } from "react-router";
 
-const TABS: readonly { label: string; to: string }[] = [
-  { label: "Tuner", to: "/" },
-  { label: "Metronome", to: "/metronome" },
-  { label: "Chords", to: "/chords" },
-  { label: "Settings", to: "/settings" },
+import { rem, useTokens } from "../theme";
+import { Icon, type IconName } from "./icons";
+
+const TABS: readonly { label: string; to: string; icon: IconName }[] = [
+  { label: "Tuner", to: "/", icon: "tuner" },
+  { label: "Metronome", to: "/metronome", icon: "metronome" },
+  { label: "Chords", to: "/chords", icon: "chords" },
+  { label: "Settings", to: "/settings", icon: "settings" },
 ];
 
 export function BottomNav() {
+  const t = useTokens();
+
   return (
     <Box
       component="nav"
@@ -20,10 +25,9 @@ export function BottomNav() {
         bottom: 0,
         zIndex: 2,
         display: "flex",
-        bgcolor: "background.paper",
-        borderTop: 1,
-        borderColor: "divider",
-        padding: "4px 8px calc(8px + env(safe-area-inset-bottom))",
+        bgcolor: t.surface,
+        borderTop: `1px solid ${t.line}`,
+        paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
       {TABS.map((tab) => (
@@ -34,17 +38,22 @@ export function BottomNav() {
           end={tab.to === "/"}
           sx={{
             flex: 1,
-            minHeight: 48,
+            height: 64,
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
+            gap: "4px",
             textDecoration: "none",
-            fontSize: 14,
-            color: "text.secondary",
-            "&.active": { color: "primary.main", fontWeight: 700 },
+            fontSize: rem(12),
+            fontWeight: 500,
+            color: t.ink2,
+            "&.active": { color: t.primary },
+            "&:focus-visible": { outlineOffset: -4, borderRadius: "12px" },
           }}
         >
-          {tab.label}
+          <Icon name={tab.icon} />
+          <span>{tab.label}</span>
         </Box>
       ))}
     </Box>

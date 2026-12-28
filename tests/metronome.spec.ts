@@ -57,24 +57,37 @@ test("the time signature sets how many beats a bar has", async ({ page }) => {
 });
 
 test("the tempo can be nudged, tapped in, and is remembered", async ({ page }) => {
+  await page.clock.install();
   await openMetronome(page);
-  await expect(page.getByText("100", { exact: true })).toBeVisible();
+  // From here on time only moves when the test says so, which makes the taps
+  // exactly as far apart as written, however slow the machine is.
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const tempo = page.getByRole("status", { name: "Tempo" });
+  await expect(tempo).toHaveText("100");
 
   await page.getByRole("button", { name: "Faster" }).click();
   await page.getByRole("button", { name: "Faster" }).click();
   await page.getByRole("button", { name: "Slower" }).click();
-  await expect(page.getByText("101", { exact: true })).toBeVisible();
+  await expect(tempo).toHaveText("101");
 
-  // Four taps half a second apart ask for 120.
+  // One tap says nothing yet; four taps half a second apart ask for 120.
   const tap = page.getByRole("button", { name: "Tap tempo" });
-  for (let i = 0; i < 4; i++) {
+  await tap.click();
+  await expect(tempo).toHaveText("101");
+  for (let i = 0; i < 3; i++) {
+    await page.clock.runFor(500);
     await tap.click();
-    await page.waitForTimeout(500);
   }
-  const tapped = Number(await page.getByRole("status", { name: "Tempo" }).innerText());
-  expect(tapped).toBeGreaterThanOrEqual(110);
-  expect(tapped).toBeLessThanOrEqual(124);
+  await expect(tempo).toHaveText("120");
 
+  // Slower taps, 750 ms apart, bring it down to 80 once they outnumber the old ones.
+  for (let i = 0; i < 6; i++) {
+    await page.clock.runFor(750);
+    await tap.click();
+  }
+  await expect(tempo).toHaveText("80");
+
+  await page.clock.resume();
   await page.reload();
-  await expect(page.getByText(String(tapped), { exact: true })).toBeVisible();
+  await expect(tempo).toHaveText("80");
 });

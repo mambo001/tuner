@@ -34,7 +34,7 @@ function vibrate(pattern: number | number[]) {
 function amount(reading: Reading): string {
   if (reading.close) return "In tune";
   const off = Math.round(Math.abs(reading.cents));
-  const cents = off > 50 ? "More than 50 cents" : `${off} ${off === 1 ? "cent" : "cents"}`;
+  const cents = off > 50 ? "Over 50 cents" : `${off} ${off === 1 ? "cent" : "cents"}`;
   return `${cents} ${reading.cents < 0 ? "flat" : "sharp"}`;
 }
 

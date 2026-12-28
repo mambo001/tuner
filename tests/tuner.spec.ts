@@ -43,7 +43,7 @@ test("staying on another string measures the note against that one", async ({ pa
   await expect(autoDetect).toHaveAttribute("aria-checked", "false");
   await expect(reading(page)).toContainText("E2");
   await expect(target(page)).toHaveText("82.4 Hz");
-  await expect(advice(page)).toContainText("More than 50 cents sharp");
+  await expect(advice(page)).toContainText("Over 50 cents sharp");
   await expect(advice(page)).toContainText("Tune down");
   await expect(meter(page)).toHaveAttribute("aria-valuenow", "50");
 
@@ -98,7 +98,7 @@ test("a ukulele has four strings and takes the same note for a slack C", async (
 
   await expect(page.getByRole("group", { name: "Strings" }).getByRole("button")).toHaveCount(4);
   await expect(reading(page)).toContainText("C4");
-  await expect(advice(page)).toContainText("More than 50 cents flat");
+  await expect(advice(page)).toContainText("Over 50 cents flat");
   await expect(advice(page)).toContainText("Tune up");
   await expect(string(page, /in tune/)).toHaveCount(0);
 });

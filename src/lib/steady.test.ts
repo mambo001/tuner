@@ -71,3 +71,17 @@ test("reset forgets a held note", () => {
   steady.reset();
   expect(steady.push(0, 650).inTune).toBe(false);
 });
+
+test("a note on the edge of the tolerance does not flip in and out", () => {
+  const steady = new Steady({ window: 1 });
+  // As measured on a real ukulele string sitting five cents sharp.
+  const wobble = [5.0, 5.2, 5.0, 5.3, 4.9, 5.1, 5.4, 5.0, 5.2, 4.8, 5.3, 5.1];
+  const close = wobble.map((cents, index) => steady.push(cents, index * 50).close);
+  expect(close).toEqual(Array(12).fill(true));
+  expect(steady.push(5.2, 600).inTune).toBe(true);
+
+  // Further out than the slack, it is no longer in tune, and has to come all the way back.
+  expect(steady.push(7, 650).close).toBe(false);
+  expect(steady.push(6, 700).close).toBe(false);
+  expect(steady.push(5, 750).close).toBe(true);
+});

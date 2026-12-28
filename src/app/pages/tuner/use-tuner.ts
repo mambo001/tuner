@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MicError, openMic, micAlreadyAllowed, type Mic, type MicFailure } from "../../../audio/mic.ts";
-import { centsBetween, midiToHz, nearestNote } from "../../../lib/notes.ts";
+import { Follower } from "../../../lib/follow.ts";
 import { detectPitch } from "../../../lib/pitch.ts";
-import { Steady } from "../../../lib/steady.ts";
-import { nearestString } from "../../../lib/tunings.ts";
 
 export type TunerStatus = "idle" | "starting" | "listening" | Exclude<MicFailure, "needs-tap">;
 
@@ -14,8 +12,10 @@ export interface Reading {
   midi: number;
   /** Which string that is, or null in chromatic mode. */
   string: number | null;
-  /** How far off, already calmed down. Negative is flat. */
+  /** How far off, already calmed down, for the needle. Negative is flat. */
   cents: number;
+  /** The same as a whole number that does not flicker, for the words. */
+  whole: number;
   close: boolean;
   inTune: boolean;
   /** False once the note has died away and this is only the last thing heard. */
@@ -33,7 +33,9 @@ interface Target {
 
 /** How often the pitch is worked out. Twenty times a second reads as live. */
 const EVERY_MS = 50;
-/** How long the last reading stays up after the note has died away. */
+/** Without a reading for this long, the note is taken to have died away. */
+const FADE_MS = 300;
+/** How long the last reading stays up after that. */
 const LINGER_MS = 2000;
 
 /**
@@ -49,14 +51,12 @@ export function useTuner(target: Target) {
   const mic = useRef<Mic | null>(null);
   const wanted = useRef(false);
   const mutedUntil = useRef(0);
-  const steady = useRef(new Steady());
-  const current = useRef<{ key: string; heardAt: number } | null>(null);
-  const candidate = useRef<{ key: string; count: number } | null>(null);
+  const follower = useRef(new Follower());
+  const heardAt = useRef<number | null>(null);
 
   const forget = useCallback(() => {
-    steady.current.reset();
-    current.current = null;
-    candidate.current = null;
+    follower.current.reset();
+    heardAt.current = null;
     setReading(null);
   }, []);
 
@@ -65,33 +65,22 @@ export function useTuner(target: Target) {
     if (!open) return;
     const now = performance.now();
     const pitch = now < mutedUntil.current ? null : detectPitch(open.read(), open.sampleRate);
+    const { strings, a4, locked, onTuned } = latest.current;
+    const heard = follower.current.push(pitch?.hz ?? null, { strings, a4, locked }, now);
 
-    if (!pitch) {
-      const last = current.current;
-      if (last && now - last.heardAt > LINGER_MS) forget();
-      else if (last) setReading((shown) => (shown?.sounding ? { ...shown, sounding: false } : shown));
+    // Nothing, or nothing to be believed yet: what is shown stays up for a
+    // while, fading once the note has clearly gone.
+    if (!heard) {
+      const last = heardAt.current;
+      if (last === null) return;
+      if (now - last > LINGER_MS) forget();
+      else if (now - last > FADE_MS) setReading((shown) => (shown?.sounding ? { ...shown, sounding: false } : shown));
       return;
     }
 
-    const { strings, a4, locked, onTuned } = latest.current;
-    const string = strings.length === 0 ? null : (locked ?? nearestString(pitch.hz, strings, a4));
-    const midi = string === null ? nearestNote(pitch.hz, a4).midi : strings[string]!;
-    const key = `${string}:${midi}`;
-
-    // The first instant of a pluck can read as anything. Another note is only
-    // believed once it is heard twice in a row.
-    if (current.current?.key !== key) {
-      const seen = candidate.current?.key === key ? candidate.current.count + 1 : 1;
-      candidate.current = { key, count: seen };
-      if (seen < 2) return;
-      steady.current.reset();
-    }
-    candidate.current = null;
-    current.current = { key, heardAt: now };
-
-    const steadied = steady.current.push(centsBetween(pitch.hz, midiToHz(midi, a4)), now);
-    setReading({ hz: pitch.hz, midi, string, ...steadied, sounding: true });
-    if (steadied.inTune && string !== null) onTuned(string);
+    heardAt.current = now;
+    setReading({ ...heard, sounding: true });
+    if (heard.inTune && heard.string !== null) onTuned(heard.string);
   }, [forget]);
 
   const open = useCallback(async (afterTap: boolean) => {

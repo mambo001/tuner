@@ -96,11 +96,20 @@ test("another tuning renames the strings and drops the ticks", async ({ page }) 
   await expect(string(page, /in tune/)).toHaveCount(1);
 });
 
-test("a ukulele has four strings and takes the same note for a slack C", async ({ page }) => {
+test("a ukulele has four strings and leaves a note far below them alone until told which string it is", async ({ page }) => {
   await openTuner(page);
   await chooseInstrument(page, "Ukulele");
-
   await expect(page.getByRole("group", { name: "Strings" }).getByRole("button")).toHaveCount(4);
+
+  // The note played is more than an octave below every ukulele string: that
+  // is other sound in the room, or two strings ringing together.
+  await page.waitForTimeout(1500);
+  await expect(hearing(page)).toHaveText("Nothing yet");
+  await expect(advice(page)).toContainText("Pluck a string");
+
+  // Staying on a string measures everything against it, as for a new string
+  // that is still very slack.
+  await string(page, /^String 3, C/).click();
   await expect(reading(page)).toContainText("C4");
   await expect(advice(page)).toContainText("Over 50 cents flat");
   await expect(advice(page)).toContainText("Tune up");

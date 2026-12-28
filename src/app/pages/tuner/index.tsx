@@ -33,9 +33,9 @@ function vibrate(pattern: number | number[]) {
 /** How far off a reading is, in words. */
 function amount(reading: Reading): string {
   if (reading.close) return "In tune";
-  const off = Math.round(Math.abs(reading.cents));
+  const off = Math.abs(reading.whole);
   const cents = off > 50 ? "Over 50 cents" : `${off} ${off === 1 ? "cent" : "cents"}`;
-  return `${cents} ${reading.cents < 0 ? "flat" : "sharp"}`;
+  return `${cents} ${reading.whole < 0 ? "flat" : "sharp"}`;
 }
 
 const hertz = (hz: number) => `${hz.toFixed(1)} Hz`;

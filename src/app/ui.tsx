@@ -44,8 +44,11 @@ export function Card({ children, sx, label }: CardProps) {
 }
 
 interface ActionButtonProps {
-  /** filled for the step the screen is asking for, outlined otherwise. */
-  variant: "filled" | "outlined";
+  /**
+   * filled for the step the screen is asking for, outlined otherwise, and
+   * ink for ending what a filled button began.
+   */
+  variant: "filled" | "outlined" | "ink";
   onClick: () => void;
   icon?: IconName;
   disabled?: boolean;
@@ -56,7 +59,9 @@ interface ActionButtonProps {
 /** A full-width button. */
 export function ActionButton({ variant, onClick, icon, disabled, children, sx }: ActionButtonProps) {
   const t = useTokens();
-  const filled = variant === "filled";
+  const filled = variant !== "outlined";
+  const fill = variant === "filled" ? t.primary : variant === "ink" ? t.ink : t.surface;
+  const text = variant === "filled" ? t.onPrimary : variant === "ink" ? t.ground : t.primary;
 
   return (
     <ButtonBase
@@ -66,12 +71,13 @@ export function ActionButton({ variant, onClick, icon, disabled, children, sx }:
         {
           width: "100%",
           height: filled ? 52 : 48,
+          flex: "none",
           gap: "8px",
           borderRadius: "12px",
           boxSizing: "border-box",
           border: filled ? 0 : `1px solid ${t.field}`,
-          bgcolor: filled ? t.primary : t.surface,
-          color: filled ? t.onPrimary : t.primary,
+          bgcolor: fill,
+          color: text,
           fontFamily: "inherit",
           fontSize: rem(filled ? 16 : 15),
           fontWeight: 500,
@@ -87,16 +93,19 @@ export function ActionButton({ variant, onClick, icon, disabled, children, sx }:
   );
 }
 
-interface RoundButtonProps {
+interface IconButtonProps {
   label: string;
   icon: IconName;
   onClick: () => void;
   disabled?: boolean;
+  /** outlined like a secondary button, or bare where it only dismisses. */
+  variant?: "outlined" | "bare";
 }
 
-/** A small button that is only an icon; `label` says what it does. */
-export function RoundButton({ label, icon, onClick, disabled }: RoundButtonProps) {
+/** A small square button that is only an icon; `label` says what it does. */
+export function IconButton({ label, icon, onClick, disabled, variant = "outlined" }: IconButtonProps) {
   const t = useTokens();
+  const bare = variant === "bare";
   return (
     <ButtonBase
       aria-label={label}
@@ -104,16 +113,18 @@ export function RoundButton({ label, icon, onClick, disabled }: RoundButtonProps
       disabled={disabled}
       sx={{
         flex: "none",
-        width: 48,
-        height: 48,
-        borderRadius: "24px",
-        border: `1px solid ${t.field}`,
-        color: t.primary,
+        width: bare ? 44 : 48,
+        height: bare ? 44 : 48,
+        borderRadius: bare ? "22px" : "12px",
+        boxSizing: "border-box",
+        border: bare ? 0 : `1px solid ${t.field}`,
+        bgcolor: bare ? "transparent" : t.surface,
+        color: bare ? t.ink2 : t.primary,
         "&.Mui-disabled": { opacity: 0.4 },
         ...focusRing(t.primary),
       }}
     >
-      <Icon name={icon} size={20} />
+      <Icon name={icon} />
     </ButtonBase>
   );
 }

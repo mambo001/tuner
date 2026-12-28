@@ -31,6 +31,8 @@ export interface Tokens {
   marker: string;
   /** What is wrong and needs doing something about. */
   danger: string;
+  /** A light wash of that, behind its sign. */
+  dangerTint: string;
   /** What dims the screen under a sheet. */
   scrim: string;
   sheetShadow: string;
@@ -53,6 +55,7 @@ const light: Tokens = {
   thumbShadow: "0 1px 3px rgba(18, 22, 22, 0.22)",
   marker: "#1D1C1A",
   danger: "#B3403F",
+  dangerTint: "#F6E8E8",
   scrim: "rgba(18, 22, 22, 0.52)",
   sheetShadow: "0 -8px 32px rgba(18, 22, 22, 0.18)",
 };
@@ -70,9 +73,10 @@ const dark: Tokens = {
   tint: "#2D3D3A",
   trough: "#0C1313",
   thumb: "#2D3D3A",
-  thumbShadow: "none",
+  thumbShadow: "0 1px 3px rgba(0, 0, 0, 0.5)",
   marker: "#E7EDEB",
   danger: "#F0A3A4",
+  dangerTint: "#3A2526",
   scrim: "rgba(0, 0, 0, 0.62)",
   sheetShadow: "0 -8px 32px rgba(0, 0, 0, 0.5)",
 };

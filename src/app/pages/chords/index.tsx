@@ -3,8 +3,15 @@ import Box from "@mui/material/Box";
 
 import { runningAudio } from "../../../audio/context.ts";
 import { strum } from "../../../audio/tone.ts";
-import { CHORD_TYPES, ROOTS, chord, type ChordInstrument, type Root } from "../../../lib/chords.ts";
-import { midiToHz } from "../../../lib/notes.ts";
+import {
+  CHORD_TYPES,
+  ROOTS,
+  chord,
+  openStrings,
+  type ChordInstrument,
+  type Root,
+} from "../../../lib/chords.ts";
+import { midiToHz, noteName } from "../../../lib/notes.ts";
 import { useSettings } from "../../settings-context";
 import { Page } from "../../shell/page";
 import { rem, useTokens } from "../../theme";
@@ -65,7 +72,10 @@ export function Chords() {
             {root} {typeName.toLowerCase()}
           </Box>
         </Box>
-        <ChordDiagram chord={shown} />
+        <ChordDiagram
+          chord={shown}
+          stringNames={openStrings(settings.chordInstrument).map((midi) => noteName(midi))}
+        />
       </Card>
 
       <ActionButton variant="filled" icon="speaker" onClick={() => void play()}>

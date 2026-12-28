@@ -8,7 +8,7 @@ import { MAX_A4, MIN_A4 } from "../../../lib/settings.ts";
 import { useSettings } from "../../settings-context";
 import { Page } from "../../shell/page";
 import { rem, useTokens } from "../../theme";
-import { Card, Choices, RoundButton, SwitchRow, focusRing } from "../../ui";
+import { Card, Choices, IconButton, SwitchRow, focusRing } from "../../ui";
 
 const CAN_VIBRATE = typeof navigator !== "undefined" && "vibrate" in navigator;
 
@@ -51,7 +51,7 @@ export function Settings() {
           )}
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
-          <RoundButton
+          <IconButton
             label="Lower the pitch of A"
             icon="minus"
             disabled={settings.a4 <= MIN_A4}
@@ -64,7 +64,7 @@ export function Settings() {
           >
             {settings.a4} Hz
           </Box>
-          <RoundButton
+          <IconButton
             label="Raise the pitch of A"
             icon="plus"
             disabled={settings.a4 >= MAX_A4}

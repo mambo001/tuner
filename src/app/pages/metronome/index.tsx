@@ -6,7 +6,7 @@ import { MAX_BPM, METERS, MIN_BPM, clampBpm, meterById, tapTempo } from "../../.
 import { useSettings } from "../../settings-context";
 import { Page } from "../../shell/page";
 import { rem, useTokens } from "../../theme";
-import { ActionButton, Card, Choices, RoundButton } from "../../ui";
+import { ActionButton, Card, Choices, IconButton } from "../../ui";
 import { useWakeLock } from "../../use-wake-lock";
 import { useMetronome } from "./use-metronome";
 
@@ -49,7 +49,7 @@ export function Metronome() {
           sx={{ height: 24, marginTop: "20px", display: "flex", alignItems: "center", gap: "12px" }}
         >
           {Array.from({ length: meter.beats }, (_, index) => {
-            const size = index === 0 ? 20 : 14;
+            const size = index === 0 ? 20 : 16;
             return (
               <Box
                 key={index}
@@ -66,19 +66,29 @@ export function Metronome() {
           })}
         </Box>
 
-        <Box sx={{ height: "1px", alignSelf: "stretch", margin: "20px 0 16px", bgcolor: t.line }} />
-
-        <Box sx={{ alignSelf: "stretch", display: "flex", alignItems: "center", gap: "16px" }}>
-          <RoundButton label="Slower" icon="minus" onClick={() => setBpm(settings.bpm - 1)} />
+        <Box sx={{ alignSelf: "stretch", marginTop: "20px", display: "flex", alignItems: "center", gap: "16px" }}>
+          <IconButton label="Slower" icon="minus" onClick={() => setBpm(settings.bpm - 1)} />
           <Slider
             aria-label="Tempo"
             min={MIN_BPM}
             max={MAX_BPM}
             value={settings.bpm}
             onChange={(_, value) => setBpm(value as number)}
-            sx={{ "& .MuiSlider-rail": { color: t.field }, "& .MuiSlider-thumb": { width: 24, height: 24 } }}
+            sx={{
+              height: 4,
+              "& .MuiSlider-rail": { color: t.trough, opacity: 1 },
+              "& .MuiSlider-track": { border: 0 },
+              "& .MuiSlider-thumb": {
+                width: 24,
+                height: 24,
+                boxSizing: "border-box",
+                border: `3px solid ${t.surface}`,
+                boxShadow: "0 1px 3px rgba(18, 22, 22, 0.35)",
+                "&::before": { boxShadow: "none" },
+              },
+            }}
           />
-          <RoundButton label="Faster" icon="plus" onClick={() => setBpm(settings.bpm + 1)} />
+          <IconButton label="Faster" icon="plus" onClick={() => setBpm(settings.bpm + 1)} />
         </Box>
       </Card>
 
@@ -94,7 +104,7 @@ export function Metronome() {
       </ActionButton>
 
       <Box sx={{ marginTop: "auto" }}>
-        <ActionButton variant="filled" icon={running ? "stop" : "play"} onClick={() => (running ? stop() : void start())}>
+        <ActionButton variant={running ? "ink" : "filled"} icon={running ? "stop" : "play"} onClick={() => (running ? stop() : void start())}>
           {running ? "Stop" : "Start"}
         </ActionButton>
       </Box>

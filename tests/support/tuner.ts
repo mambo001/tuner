@@ -31,7 +31,7 @@ export async function chooseInstrument(page: Page, name: "Guitar" | "Ukulele" | 
   await picker(page).click();
   const sheet = page.getByRole("dialog", { name: "Instrument and tuning" });
   await sheet.getByRole("group", { name: "Instrument" }).getByRole("button", { name }).click();
-  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toBeHidden();
 }
 

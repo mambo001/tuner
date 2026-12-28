@@ -23,6 +23,8 @@ test("a string in tune is found, named and ticked off", async ({ page }) => {
 
   await expect(reading(page)).toContainText("A2");
   await expect(advice(page)).toContainText("In tune");
+  // Said once the string has stayed there for a moment.
+  await expect(advice(page)).toContainText("Done");
   await expect(hearing(page)).toHaveText("110.0 Hz");
   await expect(target(page)).toHaveText("110.0 Hz");
   await expect(meter(page)).toHaveAttribute("aria-valuenow", "0");
@@ -76,6 +78,8 @@ test("the string that was played can be heard, and the tuner does not listen to 
   // While the app plays its own note the microphone is ignored, though the
   // same note is still coming in; afterwards it is heard again.
   await expect(advice(page)).toContainText("Pluck a string");
+  await expect(hearing(page)).toHaveText("Nothing yet");
+  await expect(meter(page)).not.toHaveAttribute("aria-valuenow");
   await expect(advice(page)).toContainText("In tune");
 });
 
@@ -111,6 +115,7 @@ test("chromatic mode names any note and has no strings or tunings", async ({ pag
   await expect(picker(page)).toHaveAccessibleName("Instrument and tuning: Chromatic");
   await expect(reading(page)).toContainText("A2");
   await expect(advice(page)).toContainText("In tune");
+  await expect(page.getByText("Play or sing any note and the tuner names it.")).toBeVisible();
 
   await picker(page).click();
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
@@ -151,9 +156,9 @@ test("stopping lets go of the microphone and clears the reading", async ({ page 
   await expect(reading(page)).toContainText("A2");
 
   await page.getByRole("button", { name: "Stop listening" }).click();
-  await expect(advice(page)).toHaveText("Not listening");
-  await expect(hearing(page)).toHaveText("No sound");
-  await expect(meter(page)).not.toHaveAttribute("aria-valuenow");
+  await expect(reading(page)).toContainText("The tuner listens through your microphone.");
+  await expect(meter(page)).toHaveCount(0);
+  await expect(page.getByText("Or tap a string to hear its note and tune by ear.")).toBeVisible();
 
   await page.getByRole("button", { name: "Start tuning" }).click();
   await expect(advice(page)).toContainText("In tune");

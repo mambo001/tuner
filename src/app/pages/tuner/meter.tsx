@@ -54,16 +54,22 @@ export function CentsMeter({ cents, close, tolerance, faded }: CentsMeterProps) 
         </g>
         <line x1={MIDDLE} y1="10" x2={MIDDLE} y2="46" stroke={t.primary} strokeWidth="2.5" strokeLinecap="round" />
         {cents !== null && (
-          <circle
-            cx={MIDDLE + shown * PER_CENT}
-            cy="28"
-            r="11"
-            fill={close ? t.primary : t.marker}
-            stroke={t.surface}
-            strokeWidth="3"
+          <g
             opacity={faded ? 0.4 : 1}
-            style={{ transition: "cx 80ms linear" }}
-          />
+            style={{ transform: `translateX(${shown * PER_CENT}px)`, transition: "transform 80ms linear" }}
+          >
+            <circle cx={MIDDLE} cy="28" r="11" fill={close ? t.primary : t.marker} stroke={t.surface} strokeWidth="3" />
+            {close && (
+              <path
+                d={`M${MIDDLE - 4.5} 28.5l3 3 6-6.5`}
+                fill="none"
+                stroke={t.onPrimary}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </g>
         )}
       </svg>
       <Box

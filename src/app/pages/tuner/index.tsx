@@ -8,7 +8,7 @@ import { midiToHz, noteName, noteOctave } from "../../../lib/notes.ts";
 import { IN_TUNE_CENTS } from "../../../lib/steady.ts";
 import { instrumentById, tuningById } from "../../../lib/tunings.ts";
 import { useSettings } from "../../settings-context";
-import { Icon } from "../../shell/icons";
+import { Icon, type IconName } from "../../shell/icons";
 import { Page } from "../../shell/page";
 import { rem, useTokens } from "../../theme";
 import { ActionButton, Card, SwitchRow, focusRing } from "../../ui";
@@ -114,6 +114,26 @@ export function Tuner() {
   // What is being tuned to: the note heard, or the string that is stayed on.
   const targetMidi = reading?.midi ?? (locked !== null ? strings[locked]! : null);
 
+  /** The word on the right of the advice: which way to turn, or that it is done. */
+  const pill: { icon: IconName; words: string; solid?: boolean } | null = !reading
+    ? { icon: "mic", words: "Listening" }
+    : reading.inTune
+      ? { icon: "check", words: "Done", solid: true }
+      : reading.close
+        ? null
+        : reading.cents < 0
+          ? { icon: "up", words: "Tune up" }
+          : { icon: "down", words: "Tune down" };
+
+  const hint =
+    strings.length === 0
+      ? listening && "Play or sing any note and the tuner names it."
+      : !listening
+        ? "Or tap a string to hear its note and tune by ear."
+        : locked === null
+          ? "Pluck any string and the tuner finds it. Tap a string to stay on it."
+          : "Staying on this string. Tap it again to follow any string.";
+
   return (
     <Page
       title="Tuner"
@@ -149,110 +169,158 @@ export function Tuner() {
         onClose={() => setPicking(false)}
       />
 
-      <Card label="Pitch" sx={{ padding: "20px" }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-          <Box sx={{ display: "flex", alignItems: "baseline", gap: "2px", opacity: faded ? 0.4 : 1 }}>
+      {listening ? (
+        <Card label="Pitch" sx={{ padding: "20px" }}>
+          <Box sx={{ minHeight: 94, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+            {targetMidi === null ? (
+              <Box sx={{ display: "flex", color: t.field }}>
+                <svg
+                  width="72"
+                  height="72"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  role="img"
+                  aria-label="Listening"
+                >
+                  <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" />
+                </svg>
+              </Box>
+            ) : (
+              // Faint while it is only the string that is stayed on, or the last note heard.
+              <Box sx={{ display: "flex", alignItems: "baseline", gap: "2px", opacity: reading?.sounding ? 1 : 0.4 }}>
+                <Box
+                  component="span"
+                  sx={{
+                    fontSize: rem(104),
+                    fontWeight: 700,
+                    lineHeight: 0.9,
+                    letterSpacing: "-0.02em",
+                    color: reading?.close ? t.primary : t.ink,
+                  }}
+                >
+                  {noteName(targetMidi, spelling)}
+                </Box>
+                <Box component="span" sx={{ fontSize: rem(32), fontWeight: 500, color: t.ink2 }}>
+                  {noteOctave(targetMidi)}
+                </Box>
+              </Box>
+            )}
+            <Box
+              component="dl"
+              sx={{
+                margin: 0,
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                textAlign: "right",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {(
+                [
+                  ["Hearing", reading ? hertz(reading.hz) : "Nothing yet"],
+                  ["Target", targetMidi === null ? null : hertz(midiToHz(targetMidi, settings.a4))],
+                ] as const
+              ).map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label}>
+                      <Box component="dt" sx={{ fontSize: rem(13), lineHeight: rem(18), color: t.ink2 }}>
+                        {label}
+                      </Box>
+                      <Box component="dd" sx={{ margin: 0, fontSize: rem(16), fontWeight: 500, lineHeight: rem(22) }}>
+                        {value}
+                      </Box>
+                    </div>
+                  ),
+              )}
+            </Box>
+          </Box>
+
+          <Box sx={{ marginTop: "16px" }}>
+            <CentsMeter
+              cents={reading?.cents ?? null}
+              close={reading?.close ?? false}
+              tolerance={IN_TUNE_CENTS}
+              faded={faded}
+            />
+          </Box>
+
+          <Box sx={{ height: "1px", margin: "16px 0", bgcolor: t.line }} />
+
+          <Box
+            role="status"
+            sx={{ minHeight: 36, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}
+          >
             <Box
               component="span"
               sx={{
-                fontSize: rem(104),
-                fontWeight: 700,
-                lineHeight: 0.9,
-                letterSpacing: "-0.02em",
-                color: targetMidi === null ? t.line : reading?.close ? t.primary : t.ink,
+                fontSize: rem(20),
+                fontWeight: 500,
+                lineHeight: rem(26),
+                fontVariantNumeric: "tabular-nums",
+                color: reading?.close ? t.primary : t.ink,
               }}
             >
-              {targetMidi === null ? "A" : noteName(targetMidi, spelling)}
+              {reading ? amount(reading) : strings.length > 0 ? "Pluck a string" : "Play a note"}
             </Box>
-            {targetMidi !== null && (
-              <Box component="span" sx={{ fontSize: rem(32), fontWeight: 500, color: t.ink2 }}>
-                {noteOctave(targetMidi)}
+            {pill && (
+              <Box
+                component="span"
+                sx={{
+                  flex: "none",
+                  height: 36,
+                  boxSizing: "border-box",
+                  padding: "0 14px 0 10px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  borderRadius: "18px",
+                  bgcolor: pill.solid ? t.primary : t.tint,
+                  color: pill.solid ? t.onPrimary : t.primary,
+                  fontSize: rem(15),
+                  fontWeight: 500,
+                }}
+              >
+                <Icon name={pill.icon} size={18} strokeWidth={2.5} />
+                <span>{pill.words}</span>
               </Box>
             )}
           </Box>
+        </Card>
+      ) : (
+        // Not listening: what the tuner needs, or what went wrong, and the way on.
+        <Card label="Pitch" sx={{ padding: "20px", minHeight: 299, alignItems: "center", justifyContent: "center", gap: "16px" }}>
           <Box
-            component="dl"
             sx={{
-              margin: 0,
+              width: 64,
+              height: 64,
+              borderRadius: "32px",
               display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-              textAlign: "right",
-              fontVariantNumeric: "tabular-nums",
+              alignItems: "center",
+              justifyContent: "center",
+              bgcolor: problem ? t.dangerTint : t.tint,
+              color: problem ? t.danger : t.primary,
             }}
           >
-            {(
-              [
-                ["Hearing", reading ? hertz(reading.hz) : null],
-                ["Target", targetMidi === null ? null : hertz(midiToHz(targetMidi, settings.a4))],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <Box component="dt" sx={{ fontSize: rem(13), lineHeight: rem(18), color: t.ink2 }}>
-                  {label}
-                </Box>
-                <Box
-                  component="dd"
-                  sx={{ margin: 0, fontSize: rem(16), fontWeight: 500, lineHeight: rem(22), color: value ? t.ink : t.field }}
-                >
-                  {value ?? "No sound"}
-                </Box>
-              </div>
-            ))}
+            <Icon name={problem ? "warning" : "mic"} size={32} />
           </Box>
-        </Box>
-
-        <Box sx={{ marginTop: "16px" }}>
-          <CentsMeter
-            cents={reading?.cents ?? null}
-            close={reading?.close ?? false}
-            tolerance={IN_TUNE_CENTS}
-            faded={faded}
-          />
-        </Box>
-
-        <Box sx={{ height: "1px", margin: "16px 0", bgcolor: t.line }} />
-
-        <Box
-          role="status"
-          sx={{ minHeight: 36, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}
-        >
           <Box
-            component="span"
-            sx={{
-              fontSize: rem(20),
-              fontWeight: 500,
-              lineHeight: rem(26),
-              fontVariantNumeric: "tabular-nums",
-              color: reading?.close ? t.primary : reading ? t.ink : t.ink2,
-            }}
+            component="p"
+            role={problem ? "alert" : undefined}
+            sx={{ margin: 0, fontSize: rem(15), lineHeight: rem(22), textAlign: "center", textWrap: "pretty" }}
           >
-            {reading ? amount(reading) : listening ? "Pluck a string" : "Not listening"}
+            {problem ?? "The tuner listens through your microphone. What it hears stays on this device."}
           </Box>
-          {reading && (
-            <Box
-              component="span"
-              sx={{
-                flex: "none",
-                height: 36,
-                boxSizing: "border-box",
-                padding: "0 14px 0 10px",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                borderRadius: "18px",
-                bgcolor: t.tint,
-                color: t.primary,
-                fontSize: rem(15),
-                fontWeight: 500,
-              }}
-            >
-              <Icon name={reading.close ? "check" : reading.cents < 0 ? "up" : "down"} size={18} strokeWidth={2.5} />
-              <span>{reading.close ? "Leave it" : reading.cents < 0 ? "Tune up" : "Tune down"}</span>
-            </Box>
-          )}
-        </Box>
-      </Card>
+          <ActionButton variant="filled" icon="mic" disabled={status === "starting"} onClick={start}>
+            {problem ? "Try again" : "Start tuning"}
+          </ActionButton>
+        </Card>
+      )}
 
       {strings.length > 0 && (
         <Card sx={{ padding: "12px 16px 16px" }}>
@@ -284,25 +352,24 @@ export function Tuner() {
               const name = noteName(midi, spelling);
               const number = strings.length - index;
               const isTuned = tuned.has(index);
+              const stayedOn = locked === index;
               const isActive = active === index;
               return (
                 <ButtonBase
                   key={index}
-                  aria-pressed={locked === index}
+                  aria-pressed={stayedOn}
                   aria-label={`String ${number}, ${name}${isTuned ? ", in tune" : ""}`}
-                  onClick={() => stayOn(locked === index ? null : index)}
+                  onClick={() => stayOn(stayedOn ? null : index)}
                   sx={{
                     height: 56,
                     flexDirection: "column",
                     gap: "2px",
                     borderRadius: "10px",
-                    bgcolor: isActive ? t.thumb : "transparent",
-                    boxShadow: isActive ? t.thumbShadow : "none",
-                    // A string that is stayed on is ringed, so that it reads
-                    // differently from one that merely sounded last.
-                    outline: locked === index ? `2px solid ${t.primary}` : "none",
-                    outlineOffset: -2,
-                    color: isActive ? t.primary : t.ink,
+                    // Solid for the string that is stayed on, raised for the
+                    // one that merely sounded last.
+                    bgcolor: stayedOn ? t.primary : isActive ? t.thumb : "transparent",
+                    boxShadow: isActive && !stayedOn ? t.thumbShadow : "none",
+                    color: stayedOn ? t.onPrimary : isActive ? t.primary : t.ink,
                     fontFamily: "inherit",
                     ...focusRing(t.primary),
                   }}
@@ -311,11 +378,14 @@ export function Tuner() {
                     {name}
                   </Box>
                   {isTuned ? (
-                    <Box component="span" sx={{ display: "flex", color: t.primary }}>
+                    <Box component="span" sx={{ display: "flex", color: stayedOn ? t.onPrimary : t.primary }}>
                       <Icon name="check" size={16} strokeWidth={3} />
                     </Box>
                   ) : (
-                    <Box component="span" sx={{ fontSize: rem(12), lineHeight: rem(16), color: t.ink2 }}>
+                    <Box
+                      component="span"
+                      sx={{ fontSize: rem(12), lineHeight: rem(16), color: stayedOn ? t.onPrimary : t.ink2 }}
+                    >
                       {number}
                     </Box>
                   )}
@@ -323,47 +393,6 @@ export function Tuner() {
               );
             })}
           </Box>
-
-          {allTuned && (
-            <Box
-              role="status"
-              sx={{
-                marginTop: "12px",
-                minHeight: 48,
-                boxSizing: "border-box",
-                padding: "0 6px 0 14px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "8px",
-                borderRadius: "12px",
-                bgcolor: t.tint,
-                color: t.primary,
-                fontSize: rem(15),
-                fontWeight: 500,
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <Icon name="check" size={20} strokeWidth={2.5} />
-                <span>All strings in tune</span>
-              </Box>
-              <ButtonBase
-                onClick={() => markTuned(new Set())}
-                sx={{
-                  height: 44,
-                  padding: "0 12px",
-                  borderRadius: "10px",
-                  color: t.primary,
-                  fontFamily: "inherit",
-                  fontSize: rem(15),
-                  fontWeight: 700,
-                  ...focusRing(t.primary),
-                }}
-              >
-                Start over
-              </ButtonBase>
-            </Box>
-          )}
 
           <ActionButton
             variant="outlined"
@@ -377,24 +406,45 @@ export function Tuner() {
         </Card>
       )}
 
-      {problem && (
+      {allTuned ? (
         <Box
-          role="alert"
+          role="status"
           sx={{
-            padding: "12px 16px",
+            boxSizing: "border-box",
+            minHeight: 68,
+            flex: "none",
+            padding: "0 8px 0 16px",
             borderRadius: "16px",
-            border: `1px solid ${t.danger}`,
-            color: t.danger,
-            fontSize: rem(14),
-            lineHeight: rem(20),
+            bgcolor: t.tint,
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
           }}
         >
-          {problem}
+          <Box component="span" sx={{ display: "flex", color: t.primary }}>
+            <Icon name="check" strokeWidth={2.5} />
+          </Box>
+          <Box component="span" sx={{ flex: 1, fontSize: rem(16), fontWeight: 500, lineHeight: rem(22) }}>
+            All strings in tune
+          </Box>
+          <ButtonBase
+            onClick={() => markTuned(new Set())}
+            sx={{
+              height: 44,
+              padding: "0 12px",
+              borderRadius: "12px",
+              color: t.primary,
+              fontFamily: "inherit",
+              fontSize: rem(15),
+              fontWeight: 500,
+              ...focusRing(t.primary),
+            }}
+          >
+            Start over
+          </ButtonBase>
         </Box>
-      )}
-
-      {listening ? (
-        strings.length > 0 && (
+      ) : (
+        hint && (
           <Box
             component="p"
             sx={{
@@ -407,17 +457,9 @@ export function Tuner() {
               textWrap: "pretty",
             }}
           >
-            {locked === null
-              ? "Pluck any string and the tuner finds it. Tap a string to stay on it."
-              : "Staying on this string. Tap it again to follow any string."}
+            {hint}
           </Box>
         )
-      ) : (
-        <Box sx={{ marginTop: "auto" }}>
-          <ActionButton variant="filled" disabled={status === "starting"} onClick={start}>
-            {status === "idle" || status === "starting" ? "Start tuning" : "Try again"}
-          </ActionButton>
-        </Box>
       )}
     </Page>
   );

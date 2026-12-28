@@ -1,3 +1,6 @@
+/** How many cents either side of a note still count as in tune. */
+export const IN_TUNE_CENTS = 5;
+
 export interface SteadyOptions {
   /** How many cents either side still counts as in tune. */
   tolerance?: number;
@@ -31,7 +34,7 @@ export class Steady {
   private closeSince: number | null = null;
   private lastAt = -Infinity;
 
-  constructor({ tolerance = 5, holdMs = 500, window = 5, gapMs = 300 }: SteadyOptions = {}) {
+  constructor({ tolerance = IN_TUNE_CENTS, holdMs = 500, window = 5, gapMs = 300 }: SteadyOptions = {}) {
     this.tolerance = tolerance;
     this.holdMs = holdMs;
     this.window = window;

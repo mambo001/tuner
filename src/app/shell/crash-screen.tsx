@@ -1,10 +1,15 @@
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Typography from "@mui/material/Typography";
 import type { FallbackProps } from "react-error-boundary";
 
-/** What is shown in place of the app when a screen fails to draw. */
+import { rem, useTokens } from "../theme";
+import { ActionButton } from "../ui";
+
+/**
+ * What is shown in place of the app when a screen fails to draw. It leans on
+ * nothing but the theme, since whatever else there is may be what failed.
+ */
 export function CrashScreen({ error }: FallbackProps) {
+  const t = useTokens();
   const detail = error instanceof Error ? error.message : String(error);
 
   return (
@@ -14,20 +19,24 @@ export function CrashScreen({ error }: FallbackProps) {
         minHeight: "100svh",
         maxWidth: 480,
         marginX: "auto",
-        padding: 3,
+        boxSizing: "border-box",
+        padding: "24px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        gap: 1.5,
+        gap: "12px",
+        color: t.ink,
       }}
     >
-      <Typography component="h1" variant="h5">
+      <Box component="h1" sx={{ margin: 0, fontSize: rem(22), lineHeight: rem(28), fontWeight: 700 }}>
         Something went wrong
-      </Typography>
-      <Typography color="text.secondary">{detail}</Typography>
-      <Button variant="contained" onClick={() => window.location.reload()}>
+      </Box>
+      <Box component="p" sx={{ margin: "0 0 8px", fontSize: rem(14), lineHeight: rem(20), color: t.ink2 }}>
+        {detail}
+      </Box>
+      <ActionButton variant="filled" onClick={() => window.location.reload()}>
         Reload
-      </Button>
+      </ActionButton>
     </Box>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { reading } from "./support/tuner";
+import { advice, reading } from "./support/tuner";
 
 /** A first visit: the browser has not been asked about the microphone yet. */
 async function notAskedYet(page: Page) {
@@ -20,13 +20,13 @@ test("on a first visit nothing listens until Start tuning is tapped", async ({ p
   await notAskedYet(page);
   await page.goto("./");
 
-  await expect(reading(page)).toContainText("Not listening");
+  await expect(reading(page)).toContainText("The tuner listens through your microphone.");
   // Long enough for listening to have begun by itself, had it been going to.
   await page.waitForTimeout(800);
   await expect(page.getByRole("button", { name: "Stop listening" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Start tuning" }).click();
-  await expect(reading(page)).toContainText("In tune");
+  await expect(advice(page)).toContainText("In tune");
 });
 
 test("a blocked microphone says how to allow it, and can be tried again", async ({ page }) => {
@@ -36,7 +36,7 @@ test("a blocked microphone says how to allow it, and can be tried again", async 
 
   await page.getByRole("button", { name: "Start tuning" }).click();
   await expect(page.getByRole("alert")).toContainText("The microphone is blocked");
-  await expect(reading(page)).toContainText("Not listening");
+  await expect(reading(page)).not.toContainText("The tuner listens through your microphone.");
   await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
 });
 

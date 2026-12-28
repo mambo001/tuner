@@ -28,11 +28,11 @@ test("the theme can be set and is remembered", async ({ page }) => {
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
   await theme.getByRole("button", { name: "Dark" }).click();
-  await expect.poll(background).toBe("rgb(18, 18, 18)");
+  await expect.poll(background).toBe("rgb(12, 19, 19)");
 
   await page.reload();
   await expect(theme.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(background).toBe("rgb(18, 18, 18)");
+  await expect.poll(background).toBe("rgb(12, 19, 19)");
 
   await theme.getByRole("button", { name: "Light" }).click();
   await expect.poll(background).toBe("rgb(255, 255, 255)");

@@ -13,6 +13,30 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Tuner</title>
+    <script>
+      // Paints the page and the browser's bar in the theme's ground colour
+      // before the app has loaded, so that a dark theme does not open with a
+      // white flash. "mui-mode" is where the app keeps the chosen theme, and
+      // the two colours are the ground colours in src/app/theme.ts. Once the
+      // app runs it keeps both up to date itself.
+      (function () {
+        var dark = false;
+        try {
+          var mode = localStorage.getItem("mui-mode");
+          dark =
+            mode === "dark" ||
+            (mode !== "light" &&
+              matchMedia("(prefers-color-scheme: dark)").matches);
+        } catch (error) {
+          // Without storage the app starts in the light theme as well.
+        }
+        var ground = dark ? "#0C1313" : "#FFFFFF";
+        document.documentElement.style.backgroundColor = ground;
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", ground);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
